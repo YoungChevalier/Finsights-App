@@ -1,0 +1,41 @@
+# Byte-compiled / optimized
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Flutter
+build/
+.dart_tool/
+.packages
+pubspec.lock
+
+# Android
+*.apk
+*.aab
+.gradle/
+local.properties
+
+# Test artifacts
+test_public.py
+
+# Nested duplicate (if exists)
+FinSights/

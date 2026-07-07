@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinSights — Gamified Finance</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e1a;--surface:#111827;--card:#1a2236;--card-hover:#1f2a42;
+  --border:#2a3550;--text:#e2e8f0;--text-dim:#8892a8;--text-muted:#5a6478;
+  --accent:#6c63ff;--accent-glow:#6c63ff44;--green:#10b981;--green-glow:#10b98133;
+  --amber:#f59e0b;--red:#ef4444;--cyan:#06b6d4;--pink:#ec4899;
+  --gradient:linear-gradient(135deg,#6c63ff,#3b82f6,#06b6d4);
+}
+html{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);scroll-behavior:smooth}
+body{min-height:100vh;overflow-x:hidden}
+
+/* Animated BG */
+body::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;
+  background:radial-gradient(circle at 30% 40%,#6c63ff08 0%,transparent 50%),
+             radial-gradient(circle at 70% 60%,#06b6d408 0%,transparent 50%),
+             radial-gradient(circle at 50% 80%,#ec489908 0%,transparent 40%);
+  animation:bgPulse 15s ease-in-out infinite;z-index:0;pointer-events:none}
+@keyframes bgPulse{0%,100%{transform:rotate(0deg)}50%{transform:rotate(3deg) scale(1.02)}}
+
+/* Layout */
+.app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:16px 16px 100px}
+.status-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 0 16px;font-size:12px;color:var(--text-dim)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px;
+  backdrop-filter:blur(20px);transition:all .3s ease}
+.card:hover{border-color:#6c63ff44;transform:translateY(-1px);box-shadow:0 8px 32px #6c63ff11}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card-title{font-size:14px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px}
+.card-badge{font-size:11px;padding:4px 10px;border-radius:20px;font-weight:600}
+
+/* Profile */
+.profile{text-align:center;padding:28px 20px}
+.avatar{width:72px;height:72px;border-radius:50%;background:var(--gradient);display:flex;align-items:center;justify-content:center;
+  font-size:32px;margin:0 auto 12px;box-shadow:0 0 24px var(--accent-glow);position:relative}
+.avatar::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--accent);opacity:.4;animation:avatarRing 3s ease-in-out infinite}
+@keyframes avatarRing{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.06);opacity:.15}}
+.profile h2{font-size:22px;font-weight:700;margin-bottom:2px}
+.profile .subtitle{color:var(--accent);font-size:13px;font-weight:600}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.stat{text-align:center;padding:10px 4px;background:#0f172a;border-radius:12px;border:1px solid var(--border)}
+.stat-val{font-size:18px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-label{font-size:10px;color:var(--text-dim);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+
+/* XP Bar */
+.xp-bar-wrap{margin-top:14px;background:#0f172a;border-radius:10px;height:8px;overflow:hidden;position:relative}
+.xp-bar{height:100%;background:var(--gradient);border-radius:10px;transition:width 1s ease;position:relative}
+.xp-bar::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.2)50%,transparent 100%);animation:shimmer 2s infinite}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border:none;border-radius:12px;font-family:inherit;
+  font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.btn-primary{background:var(--gradient);color:white;box-shadow:0 4px 16px var(--accent-glow)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px var(--accent-glow)}
+.btn-primary:active{transform:translateY(0)}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:8px 16px;font-size:12px;border-radius:8px}
+.btn-block{width:100%;justify-content:center}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+
+/* Inputs */
+input,textarea{width:100%;padding:12px 16px;background:#0f172a;border:1px solid var(--border);border-radius:12px;
+  font-family:inherit;font-size:14px;color:var(--text);outline:none;transition:border .2s}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+textarea{resize:vertical;min-height:80px}
+label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.input-group{margin-bottom:14px}
+
+/* Nav */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+  background:rgba(17,24,39,.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);
+  display:flex;padding:8px 16px;z-index:100}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:12px;
+  cursor:pointer;transition:all .2s;color:var(--text-dim);font-size:10px;font-weight:600}
+.nav-item.active{color:var(--accent)}
+.nav-item:hover{color:var(--accent);background:#6c63ff11}
+.nav-icon{font-size:20px}
+
+/* Sections */
+.section{display:none;animation:fadeIn .4s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Leaderboard */
+.lb-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;margin-bottom:8px;
+  background:#0f172a;border:1px solid var(--border);transition:all .2s}
+.lb-row:hover{border-color:var(--accent)}
+.lb-rank{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;flex-shrink:0}
+.lb-rank.gold{background:linear-gradient(135deg,#f59e0b,#d97706);color:#000}
+.lb-rank.silver{background:linear-gradient(135deg,#94a3b8,#64748b);color:#000}
+.lb-rank.bronze{background:linear-gradient(135deg,#b45309,#92400e);color:#fff}
+.lb-rank.normal{background:var(--card);border:1px solid var(--border);color:var(--text-dim)}
+.lb-info{flex:1;min-width:0}
+.lb-name{font-weight:600;font-size:14px}
+.lb-college{font-size:11px;color:var(--text-dim)}
+.lb-savings{font-weight:700;color:var(--green);font-size:14px;white-space:nowrap}
+
+/* Quest Cards */
+.quest-card{background:linear-gradient(135deg,var(--card),#1a1a3e);border:1px solid var(--border);border-radius:16px;
+  padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.quest-card::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;
+  background:radial-gradient(circle,var(--accent-glow),transparent);border-radius:0 16px 0 80px}
+.quest-name{font-size:16px;font-weight:700;margin-bottom:4px}
+.quest-desc{font-size:12px;color:var(--text-dim);margin-bottom:10px}
+.quest-reward{display:flex;gap:12px;font-size:12px;font-weight:600}
+.quest-reward span{color:var(--amber)}
+
+/* Shop */
+.shop-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;
+  display:flex;gap:16px;align-items:center}
+.shop-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.shop-info{flex:1;min-width:0}
+.shop-name{font-weight:700;font-size:15px;margin-bottom:2px}
+.shop-desc{font-size:11px;color:var(--text-dim);margin-bottom:6px}
+.shop-price{font-size:13px;font-weight:700;color:var(--amber)}
+
+/* Chat */
+.chat-messages{max-height:300px;overflow-y:auto;margin-bottom:12px;padding:4px}
+.chat-msg{padding:12px 16px;border-radius:16px;margin-bottom:8px;max-width:85%;font-size:13px;line-height:1.5;animation:msgIn .3s ease}
+@keyframes msgIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.chat-msg.user{background:var(--accent);color:white;margin-left:auto;border-bottom-right-radius:4px}
+.chat-msg.bot{background:#0f172a;border:1px solid var(--border);border-bottom-left-radius:4px}
+.chat-input-row{display:flex;gap:8px}
+.chat-input-row input{flex:1}
+
+/* Toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:12px;
+  font-size:13px;font-weight:600;z-index:200;animation:toastIn .3s ease;pointer-events:none;
+  box-shadow:0 8px 32px rgba(0,0,0,.3)}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.toast.success{background:var(--green);color:white}
+.toast.error{background:var(--red);color:white}
+.toast.info{background:var(--accent);color:white}
+
+/* Loader */
+.loader{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:white;
+  border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Analytics */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.analytics-card{background:#0f172a;border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.analytics-val{font-size:20px;font-weight:800;margin-bottom:2px}
+.analytics-label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span>FinSights v1.0</span>
+    <span style="display:flex;align-items:center;gap:6px"><span class="status-dot" id="serverDot"></span><span id="serverStatus">Connecting...</span></span>
+  </div>
+
+  <!-- HOME -->
+  <div class="section active" id="sec-home">
+    <div class="card profile" id="profileCard">
+      <div class="avatar" id="avatarEmoji">?</div>
+      <h2 id="profileName">Loading...</h2>
+      <div class="subtitle" id="profileTitle">Connecting to server...</div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-val" id="statLevel">-</div><div class="stat-label">Level</div></div>
+        <div class="stat"><div class="stat-val" id="statXP">-</div><div class="stat-label">XP</div></div>
+        <div class="stat"><div class="stat-val" id="statCoins">-</div><div class="stat-label">Coins</div></div>
+        <div class="stat"><div class="stat-val" id="statStreak">-</div><div class="stat-label">Streak</div></div>
+      </div>
+      <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Quick Actions</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn btn-primary btn-sm btn-block" onclick="doDeposit()">+ Save Money</button>
+        <button class="btn btn-secondary btn-sm btn-block" onclick="doCheckin()">Daily Check-in</button>
+      </div>
+      <div class="input-group" style="margin-top:12px">
+        <label>Deposit Amount (Rs.)</label>
+        <input type="number" id="depositAmt" placeholder="500" value="500">
+      </div>
+    </div>
+
+    <!-- Bank Sync Test -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Bank Sync Pipeline</span><span class="card-badge" style="background:var(--green-glow);color:var(--green)">Live</span></div>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Simulate real bank transactions to test the auto-XP pipeline</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn btn-secondary btn-sm btn-block" onclick="triggerBankSync()">Salary Deposit</button>
+        <button class="btn btn-secondary btn-sm btn-block" onclick="triggerUPI()">UPI Transfer</button>
+      </div>
+    </div>
+
+    <!-- AA Flow -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Account Aggregator</span></div>
+      <button class="btn btn-secondary btn-sm btn-block" onclick="runAAFlow()">Link Bank Account (Mock)</button>
+      <div id="aaResult" style="margin-top:10px;font-size:12px;color:var(--text-dim)"></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="section" id="sec-leaderboard">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Leaderboard</span><span class="card-badge" style="background:var(--accent-glow);color:var(--accent)">Weekly</span></div>
+      <div id="leaderboardList"><p style="color:var(--text-dim);font-size:13px">Loading...</p></div>
+    </div>
+  </div>
+
+  <!-- QUESTS -->
+  <div class="section" id="sec-quests">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Available Quests</span></div>
+      <button class="btn btn-secondary btn-sm" onclick="seedQuests()" style="margin-bottom:14px">Seed Quest Templates</button>
+      <div id="questList"><p style="color:var(--text-dim);font-size:13px">Loading quests...</p></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">My Active Quests</span></div>
+      <div id="myQuestList"><p style="color:var(--text-dim);font-size:13px">No active quests yet</p></div>
+    </div>
+  </div>
+
+  <!-- SHOP -->
+  <div class="section" id="sec-shop">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Cosmetic Shop</span><span class="card-badge" style="background:var(--amber);color:#000" id="coinBadge">0 Coins</span></div>
+      <div id="shopList"><p style="color:var(--text-dim);font-size:13px">Loading shop...</p></div>
+    </div>
+    <!-- Affiliates -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Partner Offers</span></div>
+      <div id="affiliateList"><p style="color:var(--text-dim);font-size:13px">Checking eligibility...</p></div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="section" id="sec-chat">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Fin-AI Chat</span><span class="card-badge" style="background:var(--cyan);color:#000">Gemini</span></div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot">Hey! I'm Fin-AI, your personal finance buddy. Ask me anything about saving, investing, or budgeting!</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Ask about SIP, budgeting..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn btn-primary btn-sm" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+    <!-- Analytics -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">ML Spending Analytics</span></div>
+      <button class="btn btn-secondary btn-sm btn-block" onclick="runAnalytics()" style="margin-bottom:14px">Analyze My Spending</button>
+      <div id="analyticsResult"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchTab('home',this)"><span class="nav-icon">🏠</span>Home</div>
+  <div class="nav-item" onclick="switchTab('leaderboard',this)"><span class="nav-icon">🏆</span>Board</div>
+  <div class="nav-item" onclick="switchTab('quests',this)"><span class="nav-icon">⚔️</span>Quests</div>
+  <div class="nav-item" onclick="switchTab('shop',this)"><span class="nav-icon">🛒</span>Shop</div>
+  <div class="nav-item" onclick="switchTab('chat',this)"><span class="nav-icon">🤖</span>AI Chat</div>
+</div>
+
+// Auto-detect backend: use deployed URL if available, otherwise localhost
+const DEPLOYED_BACKEND = 'https://finsights-api.onrender.com';
+const LOCAL_BACKEND = 'http://127.0.0.1:8000';
+let API_BASE = LOCAL_BACKEND;
+let API = API_BASE + '/api/v1';
+let TOKEN = null;
+let USER_ID = null;
+
+// Try deployed backend first, fallback to local
+async function detectBackend() {
+  try {
+    const r = await fetch(DEPLOYED_BACKEND + '/', {signal: AbortSignal.timeout(4000)});
+    if (r.ok) { API_BASE = DEPLOYED_BACKEND; API = API_BASE + '/api/v1'; return; }
+  } catch(e) {}
+  API_BASE = LOCAL_BACKEND; API = API_BASE + '/api/v1';
+}
+
+// --- Toast ---
+function toast(msg, type='info') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// --- Nav ---
+function switchTab(tab, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`sec-${tab}`).classList.add('active');
+  el.classList.add('active');
+  if (tab === 'leaderboard') loadLeaderboard();
+  if (tab === 'quests') loadQuests();
+  if (tab === 'shop') { loadShop(); loadAffiliates(); }
+}
+
+// --- Auth & Init ---
+async function init() {
+  try {
+    await detectBackend();
+    // 1. Login
+    const authRes = await fetch(`${API}/auth/login`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({firebase_id_token: 'test_user_123'})
+    });
+    const authData = await authRes.json();
+    TOKEN = authData.access_token;
+    USER_ID = 'mock_user_test_';
+
+    document.getElementById('serverStatus').textContent = 'Connected';
+    document.getElementById('serverDot').style.background = 'var(--green)';
+
+    // 2. Create user (ignore if exists)
+    await fetch(`${API}/users/`, {
+      method: 'POST', headers: {'Content-Type':'application/json', 'Authorization':`Bearer ${TOKEN}`},
+      body: JSON.stringify({name: 'Arjun', college: 'IIT Delhi'})
+    });
+
+    // 3. Load profile
+    await loadProfile();
+    toast('Connected to FinSights API!', 'success');
+  } catch(e) {
+    document.getElementById('serverStatus').textContent = 'Offline';
+    document.getElementById('serverDot').style.background = 'var(--red)';
+    document.getElementById('profileName').textContent = 'Server Offline';
+    document.getElementById('profileTitle').textContent = 'Start backend: python -m uvicorn main:app';
+    toast('Backend not reachable at localhost:8000', 'error');
+  }
+}
+
+function authHeaders() {
+  return {'Content-Type':'application/json', 'Authorization':`Bearer ${TOKEN}`};
+}
+
+async function loadProfile() {
+  const res = await fetch(`${API}/users/${USER_ID}`);
+  const u = res.ok ? await res.json() : null;
+  if (!u) return;
+  document.getElementById('avatarEmoji').textContent = '🧑‍💼';
+  document.getElementById('profileName').textContent = u.name;
+  const titles = ['Newbie','Saver','Investor','Pro Saver','Finance Guru'];
+  document.getElementById('profileTitle').textContent = `Level ${u.level} • ${titles[Math.min(u.level-1,4)]}`;
+  document.getElementById('statLevel').textContent = u.level;
+  document.getElementById('statXP').textContent = u.xp >= 1000 ? (u.xp/1000).toFixed(1)+'k' : u.xp;
+  document.getElementById('statCoins').textContent = u.coin_balance;
+  document.getElementById('statStreak').textContent = u.streak_count;
+  document.getElementById('coinBadge').textContent = u.coin_balance + ' Coins';
+  // XP bar: progress within current level
+  const thresholds = [0,500,1500,3000,5000,10000];
+  const lvl = u.level;
+  const cur = thresholds[lvl-1] || 0;
+  const next = thresholds[lvl] || thresholds[thresholds.length-1];
+  const pct = Math.min(100, ((u.xp - cur) / (next - cur)) * 100);
+  document.getElementById('xpBar').style.width = pct + '%';
+}
+
+// --- Deposit ---
+async function doDeposit() {
+  const amt = parseFloat(document.getElementById('depositAmt').value) || 500;
+  try {
+    const res = await fetch(`${API}/savings/deposit`, {
+      method:'POST', headers: authHeaders(),
+      body: JSON.stringify({amount: amt, description: 'Manual deposit'})
+    });
+    const d = await res.json();
+    if (res.ok) {
+      toast(`+${d.xp_gained} XP earned!${d.level_up ? ' LEVEL UP!' : ''}`, 'success');
+      await loadProfile();
+    } else {
+      toast(d.detail || 'Error', 'error');
+    }
+  } catch(e) { toast('Network error', 'error'); }
+}
+
+// --- Check-in ---
+async function doCheckin() {
+  try {
+    const res = await fetch(`${API}/streak/checkin`, {method:'POST', headers: authHeaders()});
+    const d = await res.json();
+    if (res.ok) {
+      const msg = d.status === 'ALREADY_CHECKED_IN_TODAY' ? 'Already checked in today!' : `Streak: ${d.streak_count} days! +${d.bonus_xp_gained} bonus XP`;
+      toast(msg, d.status === 'ALREADY_CHECKED_IN_TODAY' ? 'info' : 'success');
+      await loadProfile();
+    }
+  } catch(e) { toast('Network error', 'error'); }
+}
+
+// --- Bank Sync ---
+async function triggerBankSync() {
+  try {
+    const res = await fetch(`${API}/bank-sync/test/trigger`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({user_id: USER_ID, amount: 500, description: 'Salary Credit NEFT'})
+    });
+    const d = await res.json();
+    if (res.ok) {
+      toast(`Bank Sync: ${d.classified_as_savings ? 'Savings detected!' : 'Filtered'} +${d.xp_awarded} XP`, d.classified_as_savings ? 'success' : 'info');
+      await loadProfile();
+    }
+  } catch(e) { toast('Network error', 'error'); }
+}
+
+async function triggerUPI() {
+  try {
+    const res = await fetch(`${API}/bank-sync/test/trigger-upi`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({user_id: USER_ID, amount: 200})
+    });
+    const d = await res.json();
+    toast(`UPI: ${d.classified_as_savings ? 'Counted' : 'Filtered out (P2P)'} — XP: ${d.xp_awarded}`, d.classified_as_savings ? 'success' : 'info');
+  } catch(e) { toast('Network error', 'error'); }
+}
+
+// --- AA Flow ---
+async function runAAFlow() {
+  const el = document.getElementById('aaResult');
+  try {
+    el.innerHTML = '<span class="loader"></span> Initiating consent...';
+    const r1 = await fetch(`${API}/aa/consent/init`, {method:'POST', headers: authHeaders(), body: JSON.stringify({bank_id:'HDFC'})});
+    const d1 = await r1.json();
+    el.innerHTML = `Consent ID: ${d1.consent_id.substring(0,8)}... <span class="loader"></span> Fetching transactions...`;
+    const r2 = await fetch(`${API}/aa/consent/fetch`, {method:'POST', headers: authHeaders(), body: JSON.stringify({consent_id: d1.consent_id})});
+    const d2 = await r2.json();
+    el.innerHTML = `<span style="color:var(--green)">✓ ${d2.transactions_fetched} transactions fetched from HDFC!</span>`;
+    toast(`Linked! ${d2.transactions_fetched} transactions imported`, 'success');
+  } catch(e) { el.innerHTML = '<span style="color:var(--red)">Failed</span>'; }
+}
+
+// --- Leaderboard ---
+async function loadLeaderboard() {
+  try {
+    const res = await fetch(`${API}/leaderboard/`);
+    const d = await res.json();
+    const el = document.getElementById('leaderboardList');
+    if (!d.top_users.length) { el.innerHTML = '<p style="color:var(--text-dim);font-size:13px">No users yet. Make some deposits!</p>'; return; }
+    el.innerHTML = d.top_users.map((u, i) => {
+      const rc = i===0?'gold':i===1?'silver':i===2?'bronze':'normal';
+      return `<div class="lb-row"><div class="lb-rank ${rc}">${u.rank}</div><div class="lb-info"><div class="lb-name">${u.name}</div><div class="lb-college">${u.college||'—'} • Lvl ${u.level}</div></div><div class="lb-savings">Rs.${u.weekly_savings.toLocaleString()}</div></div>`;
+    }).join('');
+  } catch(e) { toast('Failed to load leaderboard', 'error'); }
+}
+
+// --- Quests ---
+async function seedQuests() {
+  await fetch(`${API}/quests/seed`, {method:'POST'});
+  toast('Quest templates seeded!', 'success');
+  loadQuests();
+}
+
+async function loadQuests() {
+  try {
+    const res = await fetch(`${API}/quests/suggested`, {headers: authHeaders()});
+    const quests = await res.json();
+    const el = document.getElementById('questList');
+    el.innerHTML = quests.map(q => `
+      <div class="quest-card">
+        <div class="quest-name">${q.name}</div>
+        <div class="quest-desc">${q.description}</div>
+        <div class="quest-reward"><span>+${q.reward.xp} XP</span><span>+${q.reward.coins} Coins</span>${q.reward.badge?`<span>${q.reward.badge}</span>`:''}</div>
+        <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="acceptQuest('${q.template_id}',this)">Accept Quest</button>
+      </div>
+    `).join('') || '<p style="color:var(--text-dim);font-size:13px">No quests available. Seed them first!</p>';
+    // My quests
+    const r2 = await fetch(`${API}/quests/my`, {headers: authHeaders()});
+    const my = await r2.json();
+    document.getElementById('myQuestList').innerHTML = my.map(q => `
+      <div class="quest-card"><div class="quest-name">${q.name}</div>
+      <div class="quest-desc">Status: ${q.status} • Progress: ${Math.round((q.progress||0)*100)}%</div></div>
+    `).join('') || '<p style="color:var(--text-dim);font-size:13px">No active quests</p>';
+  } catch(e) { toast('Failed to load quests', 'error'); }
+}
+
+async function acceptQuest(id, btn) {
+  try {
+    btn.disabled = true; btn.innerHTML = '<span class="loader"></span>';
+    const res = await fetch(`${API}/quests/${id}/accept`, {method:'POST', headers: authHeaders()});
+    const d = await res.json();
+    toast(d.message || d.detail, res.ok ? 'success' : 'info');
+    loadQuests();
+  } catch(e) { toast('Error', 'error'); }
+}
+
+// --- Shop ---
+async function loadShop() {
+  try {
+    const res = await fetch(`${API}/shop/items`);
+    const items = await res.json();
+    const gradients = ['linear-gradient(135deg,#6c63ff,#3b82f6)','linear-gradient(135deg,#ec4899,#f43f5e)','linear-gradient(135deg,#10b981,#059669)'];
+    const icons = ['🌃','🕹️','🌿'];
+    document.getElementById('shopList').innerHTML = items.map((it, i) => `
+      <div class="shop-card">
+        <div class="shop-icon" style="background:${gradients[i]}">${icons[i]}</div>
+        <div class="shop-info"><div class="shop-name">${it.name}</div><div class="shop-desc">${it.description}</div><div class="shop-price">${it.coin_price} Coins</div></div>
+        <button class="btn btn-secondary btn-sm" onclick="buyItem('${it.item_id}',this)">Buy</button>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+async function buyItem(id, btn) {
+  btn.disabled = true;
+  const res = await fetch(`${API}/shop/purchase`, {method:'POST', headers: authHeaders(), body: JSON.stringify({item_id: id})});
+  const d = await res.json();
+  toast(d.message || d.detail, res.ok ? 'success' : 'error');
+  btn.disabled = false;
+  await loadProfile();
+}
+
+// --- Affiliates ---
+async function loadAffiliates() {
+  try {
+    const res = await fetch(`${API}/affiliates/eligible`, {headers: authHeaders()});
+    const d = await res.json();
+    const el = document.getElementById('affiliateList');
+    if (!d.eligible) {
+      el.innerHTML = '<p style="color:var(--text-dim);font-size:12px">Reach Level 5 or save Rs.5000+ to unlock partner offers!</p>';
+      return;
+    }
+    el.innerHTML = d.offers.map(o => `
+      <div class="shop-card"><div class="shop-icon" style="background:linear-gradient(135deg,var(--cyan),#0284c7)">🏦</div>
+      <div class="shop-info"><div class="shop-name">${o.name}</div><div class="shop-desc">${o.description}</div><div class="shop-price">${o.interest_rate}</div></div>
+      <button class="btn btn-primary btn-sm" onclick="clickOffer('${o.offer_id}','${o.commission_tier}')">Apply</button></div>
+    `).join('');
+  } catch(e) {}
+}
+
+async function clickOffer(id, tier) {
+  await fetch(`${API}/affiliates/click`, {method:'POST', headers: authHeaders(), body: JSON.stringify({offer_id: id, commission_tier: tier})});
+  toast('Affiliate click tracked!', 'success');
+}
+
+// --- Chat ---
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  const chatEl = document.getElementById('chatMessages');
+  chatEl.innerHTML += `<div class="chat-msg user">${msg}</div>`;
+  chatEl.innerHTML += `<div class="chat-msg bot" id="typing"><span class="loader"></span> Thinking...</div>`;
+  chatEl.scrollTop = chatEl.scrollHeight;
+  try {
+    const res = await fetch(`${API}/chat/`, {method:'POST', headers: authHeaders(), body: JSON.stringify({message: msg})});
+    const d = await res.json();
+    document.getElementById('typing').outerHTML = `<div class="chat-msg bot">${d.reply}</div>`;
+  } catch(e) {
+    document.getElementById('typing').outerHTML = `<div class="chat-msg bot" style="color:var(--red)">Connection error</div>`;
+  }
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+// --- Analytics ---
+async function runAnalytics() {
+  const el = document.getElementById('analyticsResult');
+  el.innerHTML = '<span class="loader"></span> Running ML analysis...';
+  const txns = [
+    {id:"t1",date:"2026-03-01T10:00:00",amount:500,category:"Food",merchant:"Zomato"},
+    {id:"t2",date:"2026-03-02T10:00:00",amount:200,category:"Food",merchant:"Swiggy"},
+    {id:"t3",date:"2026-03-08T10:00:00",amount:2000,category:"Shopping",merchant:"Zara"},
+    {id:"t4",date:"2026-04-01T10:00:00",amount:600,category:"Food",merchant:"Zomato"},
+    {id:"t5",date:"2026-04-05T10:00:00",amount:150,category:"Food",merchant:"Swiggy"},
+    {id:"t6",date:"2026-04-12T10:00:00",amount:5000,category:"Shopping",merchant:"Amazon"},
+    {id:"t7",date:"2026-05-01T10:00:00",amount:400,category:"Food",merchant:"Zomato"},
+    {id:"t8",date:"2026-05-07T10:00:00",amount:300,category:"Food",merchant:"Swiggy"},
+    {id:"t9",date:"2026-05-14T10:00:00",amount:1800,category:"Shopping",merchant:"Myntra"},
+    {id:"t10",date:"2026-05-20T10:00:00",amount:100,category:"Transport",merchant:"Uber"},
+  ];
+  try {
+    const res = await fetch(`${API}/analytics/spending`, {method:'POST', headers: authHeaders(), body: JSON.stringify(txns)});
+    const d = await res.json();
+    const predictions = Object.entries(d.predicted_monthly_spend).map(([k,v]) => `<div><span style="color:var(--text-dim)">${k}:</span> <strong>Rs.${v}</strong></div>`).join('');
+    el.innerHTML = `
+      <div class="analytics-grid">
+        <div class="analytics-card"><div class="analytics-val" style="color:var(--pink)">${d.top_spend_category}</div><div class="analytics-label">Top Category</div></div>
+        <div class="analytics-card"><div class="analytics-val" style="color:${d.weekend_heavy?'var(--red)':'var(--green)'}">${d.weekend_heavy?'Yes':'No'}</div><div class="analytics-label">Weekend Heavy</div></div>
+      </div>
+      <div style="background:#0f172a;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:8px">PREDICTED NEXT MONTH</div>
+        ${predictions}
+      </div>
+      ${d.anomalies.length ? `<div style="background:#ef444422;border:1px solid #ef4444;border-radius:12px;padding:14px;margin-bottom:10px"><div style="font-size:12px;font-weight:600;color:var(--red);margin-bottom:4px">ANOMALIES DETECTED</div>${d.anomalies.map(a=>`<div style="font-size:12px">${a.merchant}: Rs.${a.amount} — ${a.reason}</div>`).join('')}</div>` : ''}
+      <div style="background:var(--accent-glow);border:1px solid var(--accent);border-radius:12px;padding:14px">
+        <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px">SUGGESTED QUEST</div>
+        <div style="font-size:13px">${d.suggested_quest}</div>
+      </div>
+    `;
+    toast('ML Analysis complete!', 'success');
+  } catch(e) { el.innerHTML = '<span style="color:var(--red)">Analysis failed</span>'; }
+}
+
+// --- Boot ---
+init();
+</script>
+</body>
+</html>

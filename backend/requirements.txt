@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+firebase-admin
+pymongo>=4.5.0
+python-jose[cryptography]
+pydantic
+pydantic-settings
+motor>=3.3.0
+google-generativeai
+pandas
+scikit-learn
+numpy
+apscheduler
+mongomock-motor
+python-dotenv
